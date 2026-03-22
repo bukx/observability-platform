@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-app
+  namespace: observability-demo
+spec:
+  replicas: 3
+  selector:
+    matchLabels: { app: demo-app }
+  template:
+    metadata:
+      labels: { app: demo-app }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+    spec:
+      containers:
+        - name: app
+          image: demo-app:latest
+          ports: [{ containerPort: 8000 }]
+          resources:
+            requests: { cpu: "250m", memory: "256Mi" }
+            limits: { cpu: "500m", memory: "512Mi" }
+          livenessProbe:
+            httpGet: { path: /health, port: 8000 }
+            initialDelaySeconds: 10
+          env:
+            - { name: OTEL_COLLECTOR_ENDPOINT, value: "otel-collector.observability-demo:4317" }
+        - name: filebeat
+          image: docker.elastic.co/beats/filebeat:8.11.0
+          volumeMounts:
+            - { name: app-logs, mountPath: /var/log/app }
+          args: ["-e", "-c", "/etc/filebeat/filebeat.yml"]
+      volumes:
+        - { name: app-logs, emptyDir: {} }

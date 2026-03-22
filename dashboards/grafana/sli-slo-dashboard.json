@@ -1,0 +1,73 @@
+{
+  "dashboard": {
+    "title": "SLI/SLO Dashboard — Demo App",
+    "tags": ["sli", "slo", "observability"],
+    "timezone": "utc",
+    "refresh": "10s",
+    "panels": [
+      {
+        "title": "Request Rate (req/s)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+        "targets": [{
+          "expr": "sum(rate(http_requests_total[5m])) by (endpoint)",
+          "legendFormat": "{{ endpoint }}"
+        }]
+      },
+      {
+        "title": "Error Rate (%)",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+        "targets": [{
+          "expr": "sum(rate(http_requests_total{status=~\"5..\"}[5m])) by (endpoint) / sum(rate(http_requests_total[5m])) by (endpoint) * 100",
+          "legendFormat": "{{ endpoint }}"
+        }],
+        "fieldConfig": {
+          "defaults": { "thresholds": { "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 1 },
+            { "color": "red", "value": 5 }
+          ]}}
+        }
+      },
+      {
+        "title": "Latency P50 / P95 / P99",
+        "type": "timeseries",
+        "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+        "targets": [
+          { "expr": "histogram_quantile(0.50, rate(http_request_duration_seconds_bucket{endpoint=\"/orders\"}[5m]))", "legendFormat": "P50" },
+          { "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{endpoint=\"/orders\"}[5m]))", "legendFormat": "P95" },
+          { "expr": "histogram_quantile(0.99, rate(http_request_duration_seconds_bucket{endpoint=\"/orders\"}[5m]))", "legendFormat": "P99" }
+        ]
+      },
+      {
+        "title": "Active Requests",
+        "type": "gauge",
+        "gridPos": { "h": 8, "w": 6, "x": 12, "y": 8 },
+        "targets": [{
+          "expr": "http_active_requests",
+          "legendFormat": "In-flight"
+        }]
+      },
+      {
+        "title": "Error Budget Remaining (30d SLO: 99.9%)",
+        "type": "gauge",
+        "gridPos": { "h": 8, "w": 6, "x": 18, "y": 8 },
+        "targets": [{
+          "expr": "1 - (sum(increase(http_requests_total{status=~\"5..\"}[30d])) / sum(increase(http_requests_total[30d]))) - 0.001",
+          "legendFormat": "Budget remaining"
+        }],
+        "fieldConfig": {
+          "defaults": {
+            "max": 0.001,
+            "thresholds": { "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 0.0003 },
+              { "color": "green", "value": 0.0007 }
+            ]}
+          }
+        }
+      }
+    ]
+  }
+}

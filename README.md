@@ -1,5 +1,7 @@
 # 📊 Full-Stack Observability & Incident Response Platform
 
+![Validate](https://github.com/bukx/project-2-observability-platform/actions/workflows/validate.yml/badge.svg)
+
 ![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=flat&logo=prometheus&logoColor=white)
 ![Grafana](https://img.shields.io/badge/Grafana-F46800?style=flat&logo=grafana&logoColor=white)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=flat&logo=kubernetes&logoColor=white)

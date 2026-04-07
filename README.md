@@ -15,26 +15,7 @@ End-to-end observability platform implementing the **three pillars** (metrics, l
 
 ## 🏗 Architecture
 
-```
-    ┌────────────────────────────────────────────┐
-    │              Instrumented App               │
-    │         (OpenTelemetry SDK + Agent)         │
-    └──────┬──────────────┬──────────────┬───────┘
-           │ Metrics      │ Traces       │ Logs
-     ┌─────▼─────┐  ┌────▼─────┐  ┌─────▼─────┐
-     │Prometheus │  │  OTel    │  │  Logstash │
-     │           │  │Collector │  │           │
-     └─────┬─────┘  └────┬─────┘  └─────┬─────┘
-           │              │              │
-     ┌─────▼─────┐  ┌────▼─────┐  ┌─────▼─────┐
-     │  Grafana  │  │  Jaeger  │  │   Kibana  │
-     │ SLI/SLO   │  │  Traces  │  │   Logs    │
-     └───────────┘  └──────────┘  └───────────┘
-           │
-     ┌─────▼──────┐      ┌──────────────┐
-     │Alertmanager│─────▶│  PagerDuty   │
-     └────────────┘      └──────────────┘
-```
+![Architecture Diagram](docs/architecture.png)
 
 ## 🔧 Tech Stack
 

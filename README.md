@@ -1,75 +1,64 @@
-# 📊 Full-Stack Observability & Incident Response Platform
+# Observability Platform
 
-![Validate](https://github.com/bukx/project-2-observability-platform/actions/workflows/validate.yml/badge.svg)
-
-![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=flat&logo=prometheus&logoColor=white)
-![Grafana](https://img.shields.io/badge/Grafana-F46800?style=flat&logo=grafana&logoColor=white)
-![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=flat&logo=kubernetes&logoColor=white)
-![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-000000?style=flat&logo=opentelemetry&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
-![Python](https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white)
-
-End-to-end observability platform implementing the **three pillars** (metrics, logs, traces) with **SLI/SLO dashboards**, **automated alerting**, **structured runbooks**, and **chaos engineering** validation.
-
----
-
-## 🏗 Architecture
+Full-stack observability and incident response platform built around metrics, logs, traces, alerting, runbooks, and chaos validation. The repo demonstrates how to move from passive monitoring to an active reliability practice with clearer signals and faster response workflows.
 
 ![Architecture Diagram](docs/architecture.png)
 
-## 🔧 Tech Stack
+## Why this repo matters
 
-| Component | Tool | Purpose |
-|-----------|------|---------|
-| Metrics | **Prometheus + Grafana** | Collection, SLI/SLO dashboards, alerting |
-| Tracing | **OpenTelemetry + Jaeger** | Distributed trace collection and visualization |
-| Logging | **ELK Stack** (Logstash + Kibana) | Centralized log aggregation and search |
-| Alerting | **Alertmanager + PagerDuty** | Automated incident escalation |
-| Chaos | **Custom scripts** | Fault injection (latency, errors) |
-| Runbooks | **Markdown** | Structured incident response procedures |
+A lot of monitoring demos stop at dashboards. This project goes further by tying together the three pillars of observability, SLI/SLO thinking, alert routing, runbooks, and fault injection.
 
-## 🚀 Quick Start
+## What is included
+
+- instrumented application source under `app/`
+- Prometheus, Alertmanager, Grafana, ELK, and OpenTelemetry deployment assets
+- Grafana dashboards and alerting rules
+- chaos scripts for latency and error scenarios
+- runbooks and postmortem templates for operational response
+- local Docker assets plus Kubernetes manifests
+
+## Observability scope
+
+- **Metrics:** Prometheus and Grafana for collection, dashboards, and alerting
+- **Logs:** ELK stack for centralized log aggregation and search
+- **Traces:** OpenTelemetry and Jaeger-style tracing pipeline
+- **Response:** Alertmanager, runbooks, and postmortem templates
+- **Validation:** chaos scripts to test the system under failure conditions
+
+## Quick start
 
 ```bash
-# Deploy the full stack
-kubectl apply -f k8s/app/            # Instrumented application
-kubectl apply -f k8s/prometheus/      # Prometheus + Alertmanager
-kubectl apply -f k8s/grafana/         # SLI/SLO dashboards
-kubectl apply -f k8s/elk/            # ELK logging stack
-kubectl apply -f k8s/otel-collector/ # Trace collection
+# Deploy the stack
+kubectl apply -f k8s/app/
+kubectl apply -f k8s/prometheus/
+kubectl apply -f k8s/grafana/
+kubectl apply -f k8s/elk/
+kubectl apply -f k8s/otel-collector/
 
-# Inject chaos and observe
-./chaos-scripts/chaos-runner.sh latency   # Simulate high latency
-./chaos-scripts/chaos-runner.sh errors    # Simulate error spike
-./chaos-scripts/chaos-runner.sh reset     # Restore normal state
+# Inject faults and observe behavior
+./chaos-scripts/chaos-runner.sh latency
+./chaos-scripts/chaos-runner.sh errors
+./chaos-scripts/chaos-runner.sh reset
 ```
 
-## 📈 Key Outcomes
+## Repository layout
 
-| Metric | Result |
-|--------|--------|
-| Mean Time to Detect | < 3 minutes from fault to alert |
-| Mean Time to Resolve | < 30 minutes with structured runbooks |
-| Three-pillar coverage | Metrics + traces + logs fully correlated |
-| SLO compliance | Tracked via Grafana SLI/SLO dashboards |
-
-## 📁 Project Structure
-
-```
-├── app/src/                    # Instrumented Python application
-├── chaos-scripts/              # Chaos engineering fault injectors
-├── dashboards/grafana/         # SLI/SLO dashboard JSON
-├── docker/                     # Dockerfiles
-├── k8s/
-│   ├── alertmanager/           # Alert routing config
-│   ├── app/                    # App deployment manifests
-│   ├── elk/                    # Logstash pipeline config
-│   ├── otel-collector/         # OTel collector config
-│   └── prometheus/             # Prometheus + alert rules
-├── postmortem-templates/       # Incident postmortem template
-└── runbooks/                   # Structured runbooks
+```text
+.
+|-- app/                  # instrumented application
+|-- chaos-scripts/        # fault injection scripts
+|-- dashboards/           # Grafana dashboard assets
+|-- docker/               # local container assets
+|-- k8s/                  # Kubernetes deployment manifests
+|-- postmortem-templates/ # incident review templates
+|-- runbooks/             # operational runbooks
+|-- docs/                 # diagrams and supporting docs
+`-- .github/              # validation workflows
 ```
 
-## 📜 License
+## What this demonstrates
 
-This project is for portfolio/demonstration purposes.
+- end-to-end observability design across metrics, logs, and traces
+- operational maturity through alerting, runbooks, and postmortems
+- SLI/SLO-oriented monitoring instead of dashboard sprawl
+- validation of reliability assumptions through controlled chaos testing

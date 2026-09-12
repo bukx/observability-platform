@@ -41,7 +41,8 @@ receivers:
     pagerduty_configs:
       - service_key: 'YOUR_PAGERDUTY_SERVICE_KEY'
         severity: '{{ .GroupLabels.severity }}'
-        description: '{{ .GroupLabels.alertname }}: {{ .CommonAnnotations.summary }}'
+        description: >-
+          {{ .GroupLabels.alertname }}: {{ .CommonAnnotations.summary }}
         details:
           runbook: '{{ .CommonAnnotations.runbook_url }}'
 

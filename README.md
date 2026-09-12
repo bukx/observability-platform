@@ -1,6 +1,6 @@
 # Observability Platform
 
-Full-stack observability and incident response platform built around metrics, logs, traces, alerting, runbooks, and chaos validation. The repo demonstrates how to move from passive monitoring to an active reliability practice with clearer signals and faster response workflows.
+Hands-on observability demo built around metrics, logs, traces, alerting, runbooks, and chaos validation. The repository now has one coherent primary path: bring the stack up locally with Docker Compose, exercise the app, and inspect the resulting signals across Prometheus, Grafana, Jaeger, Kibana, and Alertmanager.
 
 ![Architecture Diagram](docs/architecture.png)
 
@@ -11,11 +11,11 @@ A lot of monitoring demos stop at dashboards. This project goes further by tying
 ## What is included
 
 - instrumented application source under `app/`
-- Prometheus, Alertmanager, Grafana, ELK, and OpenTelemetry deployment assets
-- Grafana dashboards and alerting rules
+- Docker Compose stack for Prometheus, Grafana, Alertmanager, OpenTelemetry, ELK, Jaeger, and Filebeat
+- Prometheus alerting rules and auto-provisioned Grafana dashboard
 - chaos scripts for latency and error scenarios
 - runbooks and postmortem templates for operational response
-- local Docker assets plus Kubernetes manifests
+- starter Kubernetes manifests for the demo app and Prometheus configuration
 
 ## Observability scope
 
@@ -25,21 +25,31 @@ A lot of monitoring demos stop at dashboards. This project goes further by tying
 - **Response:** Alertmanager, runbooks, and postmortem templates
 - **Validation:** chaos scripts to test the system under failure conditions
 
-## Quick start
+## Quick start (recommended)
 
 ```bash
-# Deploy the stack
-kubectl apply -f k8s/app/
-kubectl apply -f k8s/prometheus/
-kubectl apply -f k8s/grafana/
-kubectl apply -f k8s/elk/
-kubectl apply -f k8s/otel-collector/
+# Start the full local stack
+docker compose up -d --build
 
 # Inject faults and observe behavior
 ./chaos-scripts/chaos-runner.sh latency
 ./chaos-scripts/chaos-runner.sh errors
 ./chaos-scripts/chaos-runner.sh reset
 ```
+
+Once the stack is up:
+
+- app: `http://localhost:8000/health`
+- metrics: `http://localhost:8000/metrics`
+- Prometheus: `http://localhost:9090`
+- Grafana: `http://localhost:3000` (`admin` / `admin`)
+- Alertmanager: `http://localhost:9093`
+- Jaeger: `http://localhost:16686`
+- Kibana: `http://localhost:5601`
+
+## Kubernetes status
+
+The `k8s/` directory is a starter set of manifests, not a production-ready deployment. It includes the demo app deployment/service/namespace plus Prometheus, Alertmanager, OpenTelemetry, and ELK configuration snippets, but it does not yet include the full set of Services, RBAC, and environment-specific manifests needed for a one-command cluster install.
 
 ## Repository layout
 
@@ -58,7 +68,7 @@ kubectl apply -f k8s/otel-collector/
 
 ## What this demonstrates
 
-- end-to-end observability design across metrics, logs, and traces
+- an end-to-end local observability flow across metrics, logs, and traces
 - operational maturity through alerting, runbooks, and postmortems
 - SLI/SLO-oriented monitoring instead of dashboard sprawl
 - validation of reliability assumptions through controlled chaos testing

@@ -2,37 +2,47 @@
 Deliberately fragile FastAPI app with full OpenTelemetry + Prometheus instrumentation.
 Includes toggleable failure modes for chaos engineering demos.
 """
-import os
-import time
-import random
+import asyncio
 import logging
+import os
+import random
+import sys
+import time
 from contextlib import asynccontextmanager
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException, Request
 from prometheus_client import Counter, Histogram, Gauge, generate_latest, CONTENT_TYPE_LATEST
 from starlette.responses import Response
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanExporter
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.sdk.resources import Resource
 
-logging.basicConfig(
-    level=logging.INFO,
-    format='{"timestamp":"%(asctime)s","level":"%(levelname)s","service":"demo-app","message":"%(message)s"}',
+LOG_FORMAT = (
+    '{"timestamp":"%(asctime)s","level":"%(levelname)s","service":"demo-app","message":"%(message)s"}'
 )
+handlers = [logging.StreamHandler(sys.stdout)]
+if log_dir := os.getenv("APP_LOG_DIR"):
+    Path(log_dir).mkdir(parents=True, exist_ok=True)
+    handlers.append(logging.FileHandler(Path(log_dir) / "app.log"))
+
+logging.basicConfig(level=logging.INFO, format=LOG_FORMAT, handlers=handlers)
 logger = logging.getLogger("demo-app")
 
 resource = Resource.create({"service.name": "demo-app", "service.version": "1.0.0"})
 tracer_provider = TracerProvider(resource=resource)
-tracer_provider.add_span_processor(
-    BatchSpanExporter(
-        OTLPSpanExporter(
-            endpoint=os.getenv("OTEL_COLLECTOR_ENDPOINT", "otel-collector:4317"),
-            insecure=True,
+if os.getenv("OTEL_EXPORTER_ENABLED", "true").lower() != "false":
+    tracer_provider.add_span_processor(
+        BatchSpanProcessor(
+            OTLPSpanExporter(
+                endpoint=os.getenv("OTEL_COLLECTOR_ENDPOINT", "http://otel-collector:4317"),
+                insecure=True,
+            )
         )
     )
-)
 trace.set_tracer_provider(tracer_provider)
 tracer = trace.get_tracer("demo-app")
 
@@ -69,12 +79,21 @@ FastAPIInstrumentor.instrument_app(app)
 async def metrics_middleware(request: Request, call_next):
     ACTIVE_REQUESTS.inc()
     start = time.perf_counter()
-    response = await call_next(request)
-    duration = time.perf_counter() - start
-    REQUEST_COUNT.labels(request.method, request.url.path, response.status_code).inc()
-    REQUEST_DURATION.labels(request.method, request.url.path).observe(duration)
-    ACTIVE_REQUESTS.dec()
-    return response
+    status_code = 500
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+        if status_code >= 500:
+            ERROR_RATE.labels(request.url.path, "http_5xx").inc()
+        return response
+    except Exception as exc:
+        ERROR_RATE.labels(request.url.path, exc.__class__.__name__).inc()
+        raise
+    finally:
+        duration = time.perf_counter() - start
+        REQUEST_COUNT.labels(request.method, request.url.path, str(status_code)).inc()
+        REQUEST_DURATION.labels(request.method, request.url.path).observe(duration)
+        ACTIVE_REQUESTS.dec()
 
 
 @app.get("/health")
@@ -86,7 +105,7 @@ async def health():
 async def list_products():
     with tracer.start_as_current_span("db.query.products") as span:
         span.set_attribute("db.system", "postgresql")
-        time.sleep(random.uniform(0.01, 0.05))
+        await asyncio.sleep(random.uniform(0.01, 0.05))
     return {"products": [{"id": i, "name": f"Product {i}"} for i in range(50)]}
 
 
@@ -97,23 +116,27 @@ async def create_order():
             delay = random.uniform(2.0, 5.0)
             span.set_attribute("failure.injected", "latency_spike")
             logger.warning(f"Latency spike injected: {delay:.2f}s")
-            time.sleep(delay)
+            await asyncio.sleep(delay)
         if FAILURE_MODES["error_burst"] and random.random() < 0.3:
             ERROR_RATE.labels("/orders", "injected_500").inc()
             raise HTTPException(status_code=500, detail="Injected failure")
         with tracer.start_as_current_span("payment.process"):
-            time.sleep(random.uniform(0.05, 0.15))
+            await asyncio.sleep(random.uniform(0.05, 0.15))
         with tracer.start_as_current_span("inventory.reserve"):
-            time.sleep(random.uniform(0.02, 0.08))
+            await asyncio.sleep(random.uniform(0.02, 0.08))
     return {"order_id": random.randint(10000, 99999), "status": "confirmed"}
+
+
+def _cpu_burn(seconds: int = 2):
+    end = time.time() + seconds
+    while time.time() < end:
+        sum(i * i for i in range(1000))
 
 
 @app.get("/compute")
 async def compute_heavy():
     if FAILURE_MODES["cpu_burn"]:
-        end = time.time() + 2
-        while time.time() < end:
-            _ = sum(i * i for i in range(1000))
+        await asyncio.to_thread(_cpu_burn)
     return {"result": "computed"}
 
 

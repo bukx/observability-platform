@@ -59,7 +59,7 @@ services:
       - "4318:4318"   # HTTP receiver
       - "8889:8889"   # Prometheus exporter
     volumes:
-      - ./k8s/otel-collector/otel-config.yaml:/etc/otelcol/config.yaml
+      - ./k8s/otel-collector/otel-config.yaml:/etc/otelcol-contrib/config.yaml:ro
 
   jaeger:
     image: jaegertracing/all-in-one:1.52

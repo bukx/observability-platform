@@ -80,19 +80,23 @@ async def metrics_middleware(request: Request, call_next):
     ACTIVE_REQUESTS.inc()
     start = time.perf_counter()
     status_code = 500
+    error_type = None
     try:
         response = await call_next(request)
         status_code = response.status_code
         if status_code >= 500:
-            ERROR_RATE.labels(request.url.path, "http_5xx").inc()
+            error_type = "http_5xx"
         return response
     except Exception as exc:
-        ERROR_RATE.labels(request.url.path, exc.__class__.__name__).inc()
+        error_type = exc.__class__.__name__
         raise
     finally:
         duration = time.perf_counter() - start
-        REQUEST_COUNT.labels(request.method, request.url.path, str(status_code)).inc()
-        REQUEST_DURATION.labels(request.method, request.url.path).observe(duration)
+        endpoint = getattr(request.scope.get("route"), "path", "<unmatched>")
+        if error_type:
+            ERROR_RATE.labels(endpoint, error_type).inc()
+        REQUEST_COUNT.labels(request.method, endpoint, str(status_code)).inc()
+        REQUEST_DURATION.labels(request.method, endpoint).observe(duration)
         ACTIVE_REQUESTS.dec()
 
 

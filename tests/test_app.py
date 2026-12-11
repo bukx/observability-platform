@@ -32,3 +32,13 @@ def test_toggle_chaos_rejects_unknown_mode():
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Unknown mode: not-a-mode"
+
+
+def test_metrics_group_requests_by_route():
+    client.post("/chaos/unknown-mode-for-metrics")
+    client.get("/missing-path-for-metrics")
+    metrics = client.get("/metrics").text
+    assert 'endpoint="/chaos/{mode}",method="POST",status="400"' in metrics
+    assert 'endpoint="<unmatched>",method="GET",status="404"' in metrics
+    assert "unknown-mode-for-metrics" not in metrics
+    assert "missing-path-for-metrics" not in metrics

@@ -1,5 +1,7 @@
 # Observability Platform
 
+[![Validate](https://github.com/bukx/observability-platform/actions/workflows/validate.yml/badge.svg?branch=main&event=push)](https://github.com/bukx/observability-platform/actions/workflows/validate.yml?query=branch%3Amain+event%3Apush)
+
 Hands-on observability demo built around metrics, logs, traces, alerting, runbooks, and chaos validation. The repository now has one coherent primary path: bring the stack up locally with Docker Compose, exercise the app, and inspect the resulting signals across Prometheus, Grafana, Jaeger, Kibana, and Alertmanager.
 
 ![Architecture Diagram](docs/architecture.png)
